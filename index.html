@@ -700,7 +700,7 @@ async function admin(){
   if(r.error){hasRole=false;r=await sb.from("profiles").select("id,name,email,approved,is_admin").order("name")}
   const data=r.data||[];
   A("ad").innerHTML="<b>Mitglieder</b>"+data.map(p=>{const ro=roleOf(p),self=p.id===prof.id;
-    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px;flex:1 1 200px;min-width:0"><input type="checkbox" style="width:auto" data-u="${p.id}" ${p.approved?"checked":""} ${p.is_admin?"disabled":""}> <span>${esc(p.name||"–")} <span class="who">${esc(p.email||"")}</span></span></label>${hasRole?`<select data-r="${p.id}" data-n="${esc(p.name||"")}" style="width:auto" aria-label="Rolle" ${self?'disabled title="Die eigene Rolle kann hier nicht geändert werden"':""}>${Object.keys(ROLES).map(k=>`<option value="${k}" ${k===ro?"selected":""}>${ROLES[k]}</option>`).join("")}</select>`:""}</div>`}).join("")
+    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px;flex:1 1 200px;min-width:0"><input type="checkbox" style="width:auto" data-u="${p.id}" ${p.approved?"checked":""} ${p.is_admin?"disabled":""}> <span>${esc(p.name||"–")} <span class="who">${esc(p.email||"")}</span></span></label>${self?"":`<button data-pw="${p.id}" data-n="${esc(p.name||"")}" data-m="${esc(p.email||"")}" title="Link zum Zurücksetzen des Passworts per E-Mail senden">🔑 Passwort</button>`}${self||p.is_admin?"":`<button data-del="${p.id}" data-n="${esc(p.name||"")}" title="Mitglied löschen">🗑 Löschen</button>`}${hasRole?`<select data-r="${p.id}" data-n="${esc(p.name||"")}" style="width:auto" aria-label="Rolle" ${self?'disabled title="Die eigene Rolle kann hier nicht geändert werden"':""}>${Object.keys(ROLES).map(k=>`<option value="${k}" ${k===ro?"selected":""}>${ROLES[k]}</option>`).join("")}</select>`:""}</div>`}).join("")
     +'<p class="who">Haken = freigeschaltet. '+(hasRole?"Rolle: Admins dürfen alles verwalten, der Tour-Manager wird vorerst wie ein Mitglied behandelt.":"Für Rollen bitte einmal schema_roles.sql im SQL Editor ausführen (README, Abschnitt 14).")+'</p><div class="row"><button id="adc">Schließen</button></div>';
   A("dad").showModal()}
 A("ad").onchange=async e=>{const t=e.target;
@@ -708,7 +708,15 @@ A("ad").onchange=async e=>{const t=e.target;
   else if(t.dataset.r){const nm=ROLES[t.value];if(t.value==="admin"&&!confirm("„"+(t.dataset.n||"Dieses Mitglied")+"“ zum Admin machen? Admins können Mitglieder, Rollen und das Protokoll verwalten."))return admin();
     const{error}=await sb.rpc("set_role",{uid:t.dataset.r,r:t.value});if(error){alert(error.message);return admin()}
     logAct("Rolle geändert: "+nm,t.dataset.n||"");admin()}};
-A("ad").onclick=e=>{if(e.target.id==="adc")A("dad").close()};
+A("ad").onclick=async e=>{if(e.target.id==="adc"){A("dad").close();return}const b=e.target.closest("button"),d=b&&b.dataset;if(!d)return;
+  if(d.pw){if(!d.m){alert("Für dieses Mitglied ist keine E-Mail-Adresse hinterlegt.");return}
+    if(!confirm("Link zum Zurücksetzen des Passworts an "+(d.n||d.m)+" ("+d.m+") schicken?"))return;
+    const{error}=await sb.auth.resetPasswordForEmail(d.m,{redirectTo:location.href.split("#")[0]});
+    if(error){alert("Senden nicht möglich: "+error.message);return}logAct("Passwort-Link verschickt",d.n||d.m);alert("Der Link wurde an "+d.m+" geschickt.")}
+  if(d.del){if(!confirm("„"+(d.n||"Dieses Mitglied")+"“ endgültig löschen?\n\nDas Konto wird entfernt und die Stimmen des Mitglieds verschwinden aus den Terminen. Kommentare bleiben stehen. Das lässt sich nicht rückgängig machen."))return;
+    const{error}=await sb.rpc("delete_member",{uid:d.del});
+    if(error){alert(/function .*delete_member|schema cache/i.test(error.message)?"Bitte zuerst schema_members.sql im SQL Editor ausführen (README, Abschnitt 17).":error.message);return}
+    logAct("Mitglied gelöscht",d.n||"");await refresh("events");admin()}};
 
 const HOME="Sperberstraße 2, 78048 Villingen-Schwenningen";let homeLL=null;
 async function home(){if(homeLL)return homeLL;
