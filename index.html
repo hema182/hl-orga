@@ -615,7 +615,7 @@ $("#go").onclick=async()=>{const txt=$("#mt").value.trim();if(!txt)return;$("#is
     $("#dim").close();$("#mt").value="";$("#is").textContent="";edit(null,{...r,status:"offen",votes:{},notes:(r.notes||"")+(r.km!=null?" (Entfernung geschätzt)":"")})}
   catch(e){$("#is").textContent="Fehler: "+(e.message||e.code||"unbekannt")}};
 </script><div id="auth" style="position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:16px">
-<div class="card" style="--c:var(--ac);width:min(380px,100%)"><img src="${document.querySelector('link[rel=icon]').href}" alt="Hättä Lilla Villingen" style="width:110px;height:110px;border-radius:50%;display:block;margin:0 auto 8px"><h3 style="text-align:center">Auftritts-Planer</h3>
+<div class="card" style="--c:var(--ac);width:min(380px,100%)"><img data-lg alt="Hättä Lilla Villingen" style="width:110px;height:110px;border-radius:50%;display:block;margin:0 auto 8px"><h3 style="text-align:center">Auftritts-Planer</h3>
 <div id="am" class="who" style="margin-bottom:6px">Bitte anmelden</div>
 <label id="nl" style="display:none">Name</label><input id="an" style="display:none">
 <label>E-Mail</label><input id="ae" type="email" autocomplete="username">
@@ -625,6 +625,7 @@ $("#go").onclick=async()=>{const txt=$("#mt").value.trim();if(!txt)return;$("#is
 <dialog id="dad"><div id="ad"></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+document.querySelectorAll("img[data-lg]").forEach(i=>{if(!i.src)i.src=document.querySelector('link[rel="icon"]').href});
 const SB_URL="https://vusitbrdbmrzatqvhndw.supabase.co",SB_KEY="sb_publishable_ZDoBW-kwQHO2unMi8IHV4w_h7bF6Zsq";
 const INVITE=/type=invite/.test(location.hash);
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
