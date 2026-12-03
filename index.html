@@ -200,7 +200,7 @@ function markView(){[["C","cards"],["K","cal"],["D","dash"]].forEach(([k,v])=>$(
 function setView(v){if(vs[view])vs[view]={sy,ar};view=v;if(vs[v]){sy=vs[v].sy;ar=vs[v].ar}markView();render()}
 $("#vC").onclick=()=>setView("cards");$("#vK").onclick=()=>setView("cal");$("#vD").onclick=()=>setView("dash");
 $("#new").onclick=()=>edit();
-$("#imp").onclick=()=>{mailF=[];mailC={name:"",email:""};$("#ml").value="";$("#dim").showModal()};$("#cx").onclick=()=>$("#dim").close();
+$("#imp").onclick=()=>{mailOrig=null;mailF=[];mailC={name:"",email:""};$("#ml").value="";$("#dim").showModal()};$("#cx").onclick=()=>$("#dim").close();
 
 async function init(){
   const t=setTimeout(()=>{if(!db)$("#msg").textContent="Keine Verbindung zur Datenbank."},10000);
@@ -247,16 +247,17 @@ function openChat(){drawChat();$("#dcm").showModal()}
 async function send(){const t=$("#ct").value.trim();if(!t)return;$("#ct").value="";try{await db.collection("comments").doc("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set({eid:cur,uid:me.id,text:t,ts:Date.now()});const ce=events.find(x=>x.id===cur);logAct("Kommentar geschrieben",ce?ce.title:"")}catch(e){alert("Senden nicht möglich: "+(e.message||e))}}
 $("#cm").onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;if(b.id==="cc")$("#dcm").close();if(b.id==="cs")send();if(b.dataset.x){try{await db.collection("comments").doc(b.dataset.x).delete();logAct("Kommentar gelöscht")}catch(e){}}};
 $("#cm").onkeydown=ev=>{if(ev.key==="Enter"&&ev.target.id==="ct")send()};
-let pendF=[],curF=[],mailF=[],mailC={name:"",email:""};
+let pendF=[],curF=[],mailF=[],mailC={name:"",email:""},mailOrig=null;
 const sU=u=>/^https?:\/\//i.test(u||"")?u:"";
 const linkOf=t=>((t||"").match(/https?:\/\/[^\s<>"')\]]+/g)||[]).filter(x=>!/unsubscribe|abmelden|facebook\.com|twitter\.com|instagram\.com/i.test(x))[0]||"";
 function atts(e){const l=[];
   if(sU(e.url))l.push(`<a href="${esc(sU(e.url))}" target="_blank" rel="noopener">🔗 Link</a>`);
-  (e.files||[]).forEach(f=>{const u=store.url(f);if(!u)return;
+  (e.files||[]).forEach(f=>{if(f.mail){l.push(`<button type="button" data-ml="${esc(e.id)}" title="Ursprüngliche E-Mail herunterladen">✉️ Original-Mail</button>`);return}
+    const u=store.url(f);if(!u)return;
     const c=f.type&&f.type.startsWith("image/")?`<img src="${esc(u)}" alt="${esc(f.name)}" style="height:${store.inline?80:44}px;border-radius:4px;vertical-align:middle">`:"📎 "+esc(f.name);
     l.push(store.inline?c:`<a href="${esc(u)}" target="_blank" rel="noopener">${c}</a>`)});
   return l.length?`<div class="row who">${l.join(" ")}</div>`:""}
-function filesUI(){$("#fl").innerHTML=curF.map((f,i)=>`<span class="tag">📎 ${esc(f.name)} <button type="button" data-rm="c${i}" style="padding:0 6px">✕</button></span>`).join(" ")+pendF.map((f,i)=>`<span class="tag">📎 ${esc(f.name)} (neu) <button type="button" data-rm="p${i}" style="padding:0 6px">✕</button></span>`).join(" ")}
+function filesUI(){$("#fl").innerHTML=curF.map((f,i)=>`<span class="tag">${f.mail?"✉️":"📎"} ${esc(f.name)} <button type="button" data-rm="c${i}" style="padding:0 6px">✕</button></span>`).join(" ")+pendF.map((f,i)=>`<span class="tag">${f._mail?"✉️":"📎"} ${esc(f.name)} (neu) <button type="button" data-rm="p${i}" style="padding:0 6px">✕</button></span>`).join(" ")}
 // .eml einlesen: Betreff, Text, Anhänge
 const b64=s=>Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0));
 const utf=b=>new TextDecoder().decode(b);
@@ -276,7 +277,7 @@ async function readEml(f){const raw=await f.text(),o={files:[],t:{}};part(raw,o)
   const from={email:rt.email||fr.email,name:rt.name||(!rt.email||rt.email===fr.email?fr.name:"")};
   return{text:s+"\n"+body.trim(),files:o.files,from}}
 $("#ml").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$("#is").textContent="Lese Datei…";
-  try{const r=await readEml(f);$("#mt").value=r.text.trim();mailF=r.files;mailC=r.from;$("#is").textContent=r.files.length+" Anhang/Anhänge gefunden. Jetzt auf Auslesen klicken."}
+  try{const r=await readEml(f);mailOrig=f;$("#mt").value=r.text.trim();mailF=r.files;mailC=r.from;$("#is").textContent=r.files.length+" Anhang/Anhänge gefunden. Jetzt auf Auslesen klicken."}
   catch(x){$("#is").textContent="Datei nicht lesbar"}};
 async function geo(q){const g=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();return g[0]?{lat:+g[0].lat,lon:+g[0].lon}:null}
 // Kleine Karte aus OpenStreetMap-Kacheln (3x3 Kacheln, Punkt in der Mitte)
@@ -592,6 +593,7 @@ function render(){if(!db)return;const l=visible();const isC=view==="cards";$("#t
 $("#app").onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
   try{if(d.sel!==undefined){selId=d.sel||null;render();return}
   if(d.cz){await confirmZusage(d.cz);return}
+  if(d.ml){await dlMail(d.ml);return}
   if(d.hs){const x=events.find(z=>z.id===d.hs);if(x){revealEv(x);selId=x.id;render()}return}
   if(d.on){const x=events.find(z=>z.id===d.on);if(x)await editNote(x);return}
   if(d.km){await kmSend(d.km,false);return}
@@ -643,7 +645,7 @@ function edit(e,pre){e=e||pre||{status:"offen",type:TYPES[0]};pendF=[...(e._file
   $("#f_bus").onchange=()=>{if($("#f_place").value.trim())calc()};$("#rc").onclick=calc;$("#f_place").onchange=()=>{$("#f_lat").value=$("#f_lon").value="";$("#gl").href=gm($("#f_place").value);if($("#f_place").value.trim()){$("#f_km").value="";$("#f_min").value="";calc()}};
   $("#sv").onclick=async()=>{const t=$("#f_title").value.trim();if(!t){$("#f_title").focus();return}
     const k=$("#f_km").value,data={title:t,date:$("#f_date").value,time:$("#f_time").value,place:$("#f_place").value,km:k===""?null:Number(k),min:$("#f_min").value===""?null:Number($("#f_min").value),bus:$("#f_bus").checked,created:e.created||(e.id?cr(e):Date.now()),deadline:$("#f_dl").value,remind:Number($("#f_rm").value),reminded:!!e.reminded&&e.deadline===$("#f_dl").value&&e.remind===Number($("#f_rm").value),lat:$("#f_lat").value?Number($("#f_lat").value):null,lon:$("#f_lon").value?Number($("#f_lon").value):null,url:$("#f_url").value.trim(),organizer:$("#f_org").value.trim(),contactName:$("#f_cn").value.trim(),contactEmail:$("#f_ce").value.trim(),answered:e.answered||null,nudge:e.nudge||null,confirmed:(e.status||"offen")===$("#f_status").value?!!e.confirmed:false,statusAt:(e.status||"offen")===$("#f_status").value?(e.statusAt||0):Date.now(),type:$("#f_type").value,status:$("#f_status").value,reason:$("#f_status").value==="abgesagt"?$("#f_reason").value.trim():"",notes:$("#f_notes").value,votes:e.votes||{},updated:Date.now(),by:me.id};
-    try{const id=e.id||("e"+Date.now().toString(36));$("#sv").textContent="Speichere…";const bad=[];for(const f of pendF){try{curF.push(await store.up(f,id))}catch(x){bad.push(f.name+" ("+(x.message||x)+")")}}data.files=curF;if(data.place&&data.lat==null){try{const g=await geo(data.place);if(g){data.lat=g.lat;data.lon=g.lon}}catch(x){}}await db.collection("events").doc(id).set(data);logAct(e.id?"Termin bearbeitet":"Termin angelegt",data.title,data.date||"");revealEv({...data,id});render();$("#dlg").close();if(bad.length)alert("Termin gespeichert, aber diese Anhänge konnten nicht hochgeladen werden: "+bad.join(", "))}catch(x){$("#sv").textContent="Speichern";alert("Speichern nicht möglich: "+(x.message||x))}};
+    try{const id=e.id||("e"+Date.now().toString(36));$("#sv").textContent="Speichere…";const bad=[];for(const f of pendF){try{curF.push(await(f._mail?store.upMail(f,id):store.up(f,id)))}catch(x){bad.push(f.name+" ("+(x.message||x)+")")}}data.files=curF;if(data.place&&data.lat==null){try{const g=await geo(data.place);if(g){data.lat=g.lat;data.lon=g.lon}}catch(x){}}await db.collection("events").doc(id).set(data);logAct(e.id?"Termin bearbeitet":"Termin angelegt",data.title,data.date||"");revealEv({...data,id});render();$("#dlg").close();if(bad.length)alert("Termin gespeichert, aber diese Anhänge konnten nicht hochgeladen werden: "+bad.join(", "))}catch(x){$("#sv").textContent="Speichern";alert("Speichern nicht möglich: "+(x.message||x))}};
   if(e.id)$("#dl").onclick=async()=>{if(confirm("Termin wirklich löschen?")){try{await db.collection("events").doc(e.id).delete();logAct("Termin gelöscht",e.title,e.date||"");$("#dlg").close()}catch(x){alert("Löschen nicht möglich")}}}}
 
 $("#go").onclick=async()=>{const txt=$("#mt").value.trim();if(!txt)return;$("#is").textContent="Lese aus…";
@@ -856,14 +858,22 @@ $("#go").onclick=async()=>{const t=$("#mt").value.trim();if(!t)return;const go=$
       if(extra)r=parseMail(t,mailC,TYPES,extra)}
     const miss=[!r.date&&"Datum",!r.time&&"Uhrzeit",!r.place&&"Ort"].filter(Boolean);if(miss.length)note.push("Nicht in der E-Mail gefunden: "+miss.join(", ")+".");
     $("#dim").close();$("#mt").value="";st("");
-    edit(null,{contactName:r.contactName,contactEmail:r.contactEmail||"",url:linkOf(t),_files:mailF.splice(0),title:r.title,date:r.date,time:r.time,deadline:r.deadline,place:r.place,type:r.type,status:"offen",votes:{},notes:note.join(" ")});
+    edit(null,{contactName:r.contactName,contactEmail:r.contactEmail||"",url:linkOf(t),_files:[...(mailOrig?[mailFile()]:[]),...mailF.splice(0)],title:r.title,date:r.date,time:r.time,deadline:r.deadline,place:r.place,type:r.type,status:"offen",votes:{},notes:note.join(" ")});
     if(r.place)calc();else $("#rs").textContent="Entfernung nicht berechnet: In der E-Mail wurde kein Ort gefunden. Bitte den Ort eintragen und auf „Strecke berechnen“ klicken."}
   finally{go.disabled=false}};
 const store={url:f=>f.url,async up(file,eid){
   if(!(file.type.startsWith("image/")||file.type==="application/pdf"))throw new Error("Nur Bilder oder PDF");
   const path=`${eid}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,"_")}`;
   const{error}=await sb.storage.from("flyer").upload(path,file,{contentType:file.type});if(error)throw error;
-  return{name:file.name,type:file.type,path,url:sb.storage.from("flyer").getPublicUrl(path).data.publicUrl}}};
+  return{name:file.name,type:file.type,path,url:sb.storage.from("flyer").getPublicUrl(path).data.publicUrl}},
+  // Original-Mail: privater Speicher „mails“, nur für Mitglieder lesbar
+  async upMail(file,eid){const path=`${eid}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,"_")}`;
+    const{error}=await sb.storage.from("mails").upload(path,file,{contentType:file.type||"message/rfc822"});if(error)throw error;
+    return{name:file.name,type:file.type||"message/rfc822",path,mail:true}}};
+function mailFile(){const f=new File([mailOrig],mailOrig.name||"E-Mail.eml",{type:mailOrig.type||"message/rfc822"});f._mail=true;return f}
+async function dlMail(id){const e=events.find(x=>x.id===id),f=e&&(e.files||[]).find(x=>x.mail);if(!f)return;
+  const{data,error}=await sb.storage.from("mails").download(f.path);if(error||!data)throw error||new Error("Datei nicht gefunden");
+  const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=f.name||"E-Mail.eml";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function acctHTML(){return `<label>Name</label><input id="pn" value="${esc(prof.name||"")}"><label>E-Mail</label><input id="pe" type="email" value="${esc(prof.email||"")}"><label>Neues Passwort (leer lassen = unverändert)</label><input id="pp" type="password" autocomplete="new-password" placeholder="mind. 6 Zeichen">`}
 function mailNote(){return "E-Mails kommen bei neuen Terminen, Kommentaren und vor Ablauf einer Anmeldefrist."}
 function adminHTML(){return prof&&prof.is_admin?`<b style="display:block;margin-top:16px">Mitglied einladen</b><label>E-Mail-Adresse</label><input id="iv" type="email" placeholder="name@beispiel.de"><label>Name (optional)</label><input id="ivn"><div class="row"><button id="ivs">Einladung senden</button><span class="who" id="ivm"></span></div><p class="who">Die Einladung ist sofort freigeschaltet. Die Person legt über den Link in der Mail ihr Passwort fest.</p><b style="display:block;margin-top:16px">Konzertmeister</b>${KM.on?`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="kma" style="width:auto" ${kmAuto()?"checked":""}> Bei „Zusage bestätigt“ automatisch anlegen</label><p class="who">Ohne Haken erscheint am Termin der Button „In Konzertmeister anlegen“.</p>`:`<p class="who">Nicht eingerichtet. Anleitung: README, Punkt 11.</p>`}<b style="display:block;margin-top:16px">Antwortvorlagen</b><div class="row"><button id="tpo">✉️ Vorlagen bearbeiten</button></div>`:""}
