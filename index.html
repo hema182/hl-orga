@@ -58,6 +58,7 @@ header button.av{width:38px;height:38px;border-radius:50%;padding:0;background:#
 .cal>div.wd{background:color-mix(in srgb,var(--ac) 9%,var(--card))}.cal>div.we .d{font-weight:600}
 .cal>div.hoch{background:color-mix(in srgb,var(--ac) 24%,var(--card));border:2px solid var(--ac)}.cal>div.hoch .d{color:var(--tx);font-weight:700}
 .cal>div.sf{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--open) 38%,transparent)}.cal>div.ft .d:first-child{color:var(--no)}.cal .hd,.cal .hf{display:block;font-size:9px;font-style:italic;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.cal .hd{color:var(--no)}.cal .hf{color:var(--open)}
+.cal>div.tdy{outline:2px solid var(--ac);outline-offset:1px}.cal>div.tdy .d:first-child{background:var(--ac);color:var(--on);border-radius:999px;padding:1px 7px;font-weight:700;display:inline-block}
 .cal .hl{display:block;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin:0 5px 0 12px;border:1px solid var(--bd)}
 @media(max-width:600px){.cal .hl,.cal .hd,.cal .hf{display:none}}
@@ -375,7 +376,7 @@ async function nudge(id){const e=events.find(x=>x.id===id);if(!e)return;
   if(h<12){alert("Für diesen Termin wurde vor "+Math.max(1,Math.round(h))+" Std. schon erinnert. Bitte später noch einmal versuchen.");return}
   if(!confirm("Alle Mitglieder, die bei „"+e.title+"“ noch nicht abgestimmt haben, in der App erinnern?"))return;
   await db.collection("events").doc(id).update({nudge:{by:me.id,at:Date.now()}});logAct("Erinnerung gesendet",e.title,e.date||"");alert("Erinnerung gesendet.")}
-const CALLEG='<p class="who"><span class="sw" style="background:color-mix(in srgb,var(--ac) 24%,var(--card));border:2px solid var(--ac);margin-left:0"></span>Hohe Tage (Schmotziger Donnerstag bis Fasnetsdienstag)<span class="sw" style="background:color-mix(in srgb,var(--ac) 9%,var(--card))"></span>Wochentag<span class="sw" style="background:var(--card)"></span>Wochenende<span class="sw" style="background:var(--card);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--open) 38%,transparent)"></span>Schulferien<span class="sw" style="background:var(--card);border-color:var(--no)"></span>Feiertag</p><p class="who"><span class="sw" style="background:var(--open);margin-left:0"></span>offen<span class="sw" style="background:transparent;border:2px solid var(--yes)"></span>zugesagt<span class="sw" style="background:var(--yes)"></span>Zusage bestätigt<span class="sw" style="background:var(--no)"></span>abgesagt</p>';
+const CALLEG='<p class="who"><span class="sw" style="background:color-mix(in srgb,var(--ac) 24%,var(--card));border:2px solid var(--ac);margin-left:0"></span>Fasnet<span class="sw" style="background:var(--card);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--open) 38%,transparent)"></span>Schulferien<span class="sw" style="background:var(--card);border-color:var(--no)"></span>Feiertag</p><p class="who"><span class="sw" style="background:var(--open);margin-left:0"></span>offen<span class="sw" style="background:transparent;border:2px solid var(--yes)"></span>zugesagt<span class="sw" style="background:var(--yes)"></span>Zusage bestätigt<span class="sw" style="background:var(--no)"></span>abgesagt</p>';
 const ashOf=y=>{const a=easter(y);a.setDate(a.getDate()-46);return a};
 // Auftrittsjahr: 4 Wochen nach Aschermittwoch bis 4 Wochen nach Aschermittwoch des Folgejahres, Bezeichnung z. B. 26/27
 function seasonYear(ds){if(!ds)return"";const[y,m,d]=ds.split("-").map(Number),t=new Date(y,m-1,d),st=ashOf(y);st.setDate(st.getDate()+28);const s=t>=st?y:y-1;return String(s).slice(2)+"/"+String(s+1).slice(2)}
@@ -406,6 +407,7 @@ const ferienOf=iso=>{const f=FERIEN.find(x=>iso>=x[1]&&iso<=x[2]);return f?{name
 let showHol=true;try{showHol=localStorage.getItem("hl_hol")!=="0"}catch(e){}
 const calCls=(y,m,d)=>hochLabel(y,m,d)?"hoch":[0,6].includes(new Date(y,m,d).getDay())?"we":"wd";
 const TPL0={
+ neutral:{subject:"{Veranstaltung}",body:"{Anrede}\n\n\n\nViele Grüße\n{Absender}\nHättä Lilla Villingen"},
  zusage:{subject:"Zusage: {Veranstaltung} am {Datum}",body:"{Anrede}\n\nvielen Dank für eure Anfrage und euer Vertrauen! Wir freuen uns, bei „{Veranstaltung}“ am {Termin} dabei zu sein, und sagen gerne zu.\n\nDamit wir gut planen können, wäre es toll, wenn ihr uns noch ein paar Infos schickt: Treffpunkt und Uhrzeit, wie viele Auftritte geplant sind, wer bei euch unser Ansprechpartner vor Ort ist und wo wir parken können.\n\nWenn noch etwas offen ist, meldet euch jederzeit bei uns.\n\nWir freuen uns auf einen schönen Auftritt mit euch!\n\nViele Grüße\n{Absender}\nHättä Lilla Villingen"},
  absage:{subject:"Absage: {Veranstaltung} am {Datum}",body:"{Anrede}\n\nvielen Dank für eure Einladung zu „{Veranstaltung}“ am {Termin}. Wir haben uns sehr über eure Anfrage gefreut.\n\nLeider müssen wir euch für diesen Termin absagen, da wir an dem Tag nicht dabei sein können. Das tut uns wirklich leid.\n\nWir wünschen euch eine tolle Veranstaltung und viel Erfolg. Vielleicht klappt es ja ein anderes Mal, meldet euch gerne wieder bei uns!\n\nViele Grüße\n{Absender}\nHättä Lilla Villingen"}};
 let tpl={},mq=[],mcur=null;
@@ -452,8 +454,8 @@ function nextMail(){const q=mq.shift();if(!q){$("#dml").close();return}
   const e=events.find(x=>x.id===q.id);if(!e){nextMail();return}
   mcur={id:e.id,kind:q.kind};drawMail(e)}
 function drawMail(e){const t=tplOf(mcur.kind);
-  $("#ml_c").innerHTML=`<b>✉️ Antwort an den Veranstalter</b>${mq.length?`<span class="who"> · danach noch ${mq.length} weitere</span>`:""}<p class="who" style="margin:2px 0 0">${esc(e.title)} · ${e.date?fdate(e.date):"Datum offen"}</p>
-  <label>Vorlage</label><select id="mk"><option value="zusage">Zusage</option><option value="absage">Absage</option></select>
+  $("#ml_c").innerHTML=`<b>✉️ Mail an den Veranstalter</b>${mq.length?`<span class="who"> · danach noch ${mq.length} weitere</span>`:""}<p class="who" style="margin:2px 0 0">${esc(e.title)} · ${e.date?fdate(e.date):"Datum offen"}</p>
+  <label>Vorlage</label><select id="mk"><option value="neutral">Neutral</option><option value="zusage">Zusage</option><option value="absage">Absage</option></select>
   <label>An</label><input id="mto" type="email" value="${esc(e.contactEmail||"")}" placeholder="E-Mail-Adresse des Veranstalters">
   <label>Betreff</label><input id="msub" value="${esc(fill(t.subject,e))}">
   <label>Text (vor dem Senden bearbeitbar)</label><textarea id="mbody" rows="13">${esc(fill(t.body,e))}</textarea>
@@ -461,6 +463,11 @@ function drawMail(e){const t=tplOf(mcur.kind);
   $("#mk").value=mcur.kind;updMailto();if(!$("#dml").open)$("#dml").showModal()}
 function updMailto(){const a=$("#mlo");if(a)a.href="mailto:"+$("#mto").value.trim()+"?subject="+encodeURIComponent($("#msub").value)+"&body="+encodeURIComponent($("#mbody").value)}
 $("#ml_c").oninput=updMailto;
+// Pop-ups schließen, wenn man neben das Fenster klickt (nicht bei Formularen und Mail-Texten, damit nichts verloren geht)
+(()=>{let dn=null;const NO=new Set(["dlg","dml","dcf","dim","dtp"]);
+const out=(d,ev)=>{const r=d.getBoundingClientRect();return ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom};
+document.addEventListener("mousedown",ev=>{const d=ev.target;dn=d.tagName==="DIALOG"&&d.open&&!NO.has(d.id)&&out(d,ev)?d:null},true);
+document.addEventListener("click",ev=>{const d=ev.target;if(dn&&d===dn&&out(d,ev))d.close();dn=null},true)})();
 $("#ml_c").onchange=ev=>{if(ev.target.id!=="mk")return;const e=events.find(x=>x.id===mcur.id),t=tplOf(ev.target.value);mcur.kind=ev.target.value;$("#msub").value=fill(t.subject,e);$("#mbody").value=fill(t.body,e);updMailto()};
 $("#ml_c").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;if(b.id==="mgo")sendMail();if(b.id==="mskip")nextMail()};
 function cRow(e){const n=[e.contactName,e.organizer].filter(Boolean).join(" · ");
@@ -489,7 +496,7 @@ function histOf(e){const k=oKeys(e),t=tKey(e);if(!k.length&&!t)return[];
 function noteOf(e){for(const k of oKeys(e)){const o=orgs[docId(k)];if(o&&o.note)return o.note}return""}
 function loadOrgs(){try{db.collection("organizers").onSnapshot(s=>{orgs={};s.docs.forEach(d=>orgs[d.id]=d.data());rs()},()=>{})}catch(x){}}
 const reasonRow=e=>(e.status||"offen")==="abgesagt"&&e.reason?`<div class="meta" style="margin-top:6px"><span>🚫 Absagegrund: ${esc(e.reason)}</span></div>`:"";
-function histBox(e){const h=histOf(e),k=oKeys(e),n=noteOf(e);if(!h.length&&!k.length)return"";
+function histBox(e){const h=histOf(e),k=oKeys(e),n=noteOf(e);if(!h.length)return"";
   const rows=h.slice(0,6).map(x=>{const[l,c]=stLab(x),r=(x.status==="abgesagt"&&x.reason)?x.reason:"";return `<button class="hr" data-hs="${x.id}"><span class="hd2">${x.date?fdate(x.date):"ohne Datum"}</span><span class="ht">${esc(x.title)}</span><span class="stb sb-${c}">${l}</span>${r?`<span class="hg">Grund: ${esc(r)}</span>`:""}</button>`}).join("");
   return `<div class="hist"><div class="hh2"><b>🕘 Veranstalter-Historie</b><span class="who">${h.length?h.length+" frühere "+(h.length===1?"Anfrage":"Anfragen"):"Keine früheren Anfragen"}</span></div>${rows}${h.length>6?`<div class="who">… und ${h.length-6} weitere</div>`:""}${k.length?`<div class="hn">${n?`<span>📝 ${esc(n)}</span>`:'<span class="who">Keine Notiz zum Veranstalter</span>'}<button data-on="${e.id}">${n?"Notiz ändern":"Notiz hinzufügen"}</button></div>`:""}</div>`}
 function askText(title,hint,val,okT){return new Promise(res=>{
@@ -576,14 +583,14 @@ function cardFull(e){const v=e.votes||{},c=k=>Object.values(v).filter(x=>x===k).
   <div class="row"><span class="tag">${esc(e.type||"Sonstiges")}</span>${sea==="Alle"?`<span class="tag">${seasonOf(e)}</span>`:""}<span class="tag">${e.bus?"🚌 mit Bus":"🚗 mit privatem PKW"}</span>${e.confirmed&&(e.status||"offen")==="zugesagt"?'<span class="tag" style="border-color:var(--yes);color:var(--yes);font-weight:600">✔ Zusage bestätigt</span>':""}${e.kmsync?'<span class="tag" title="In Konzertmeister angelegt">🎼 In Konzertmeister</span>':""}${e.notes?`<span class="who">${esc(e.notes)}</span>`:""}</div>${dlRow(e)}${cRow(e)}${reasonRow(e)}${histBox(e)}${atts(e)}${mapBox(e)}
   <div class="row">${Object.keys(VOTE).map(k=>`<button class="${my===k?"on":""}" data-v="${e.id}|${k}">${VOTE[k]} ${c(k)}</button>`).join("")}</div>
   <div class="row">${(e.status||"offen")==="zugesagt"&&!e.confirmed?`<button class="ok" data-cz="${e.id}">✔ Zusage bestätigt</button>`:""}${["zugesagt","abgesagt","offen"].filter(s=>s!==(e.status||"offen")).map(s=>`<button data-s="${e.id}|${s}">${BTN[s]}</button>`).join("")}${(e.status||"offen")==="offen"?`<button data-nd="${e.id}" title="Erinnerung an alle ohne Stimme senden">🔔 Erinnern</button>`:""}<button data-c="${e.id}">💬 ${comments.filter(c=>c.eid===e.id).length}</button><button data-rp="${e.id}">✉️ Mail schreiben</button>${KM.on&&e.confirmed&&(e.status||"offen")==="zugesagt"&&!e.kmsync?`<button data-km="${e.id}" title="Termin in Konzertmeister anlegen">🎼 In Konzertmeister anlegen</button>`:""}<button data-e="${e.id}">✏️ Bearbeiten</button></div></div>`}
-function render(){if(!db)return;const l=visible();const isC=view==="cards";$("#tb2").style.display=isC?"":"none";if(isC){const ch=(k,t,n,c,x="")=>`<button class="sc${stf===k?" on":""}${x}" data-st="${k}"><i style="background:${c}"></i>${t} <em>${n}</em></button>`;$("#sttab").innerHTML=ch("Alle","Alle",l.length,"var(--tx)")+ch("offen","Offen",l.filter(e=>stMatch(e,"offen")).length,"var(--open)")+ch("zugesagt","Zugesagt",l.filter(e=>stMatch(e,"zugesagt")).length,"var(--yes2)")+ch("bestaetigt","Bestätigt",l.filter(e=>stMatch(e,"bestaetigt")).length,"var(--yes)")+ch("abgesagt","Abgesagt",l.filter(e=>stMatch(e,"abgesagt")).length,"var(--no)")+ch("clash","Überschneidungen",l.filter(isClash).length,"var(--cl)"," cx")}$("#ytab").style.display=view==="cal"?"none":"";{const yh=yearTabs();if($("#ytab").dataset.h!==yh){$("#ytab").innerHTML=yh;$("#ytab").dataset.h=yh}}$("#stab").innerHTML=["Alle",...SEAS].map(t=>`<button class="${sea===t?"on":""}" data-sea="${t}">${t} (${t==="Alle"?visible("s").length:visible("s").filter(e=>seasonOf(e)===t).length})</button>`).join("");$("#urg").textContent="⏰ Anstehende Rückmeldungen"+(nUrg()?` (${nUrg()})`:"");if($("#dur").open)drawUrg();$("#bell").textContent="🔔"+(acts().length?" "+acts().length:"");
+function render(){if(!db)return;const l=visible();const isC=view==="cards";$("#tb2").style.display=isC?"":"none";if(isC){const ch=(k,t,n,c,x="")=>`<button class="sc${stf===k?" on":""}${x}" data-st="${k}"><i style="background:${c}"></i>${t} <em>${n}</em></button>`;$("#sttab").innerHTML=ch("Alle","Alle",l.length,"var(--tx)")+ch("offen","Offen",l.filter(e=>stMatch(e,"offen")).length,"var(--open)")+ch("zugesagt","Zugesagt",l.filter(e=>stMatch(e,"zugesagt")).length,"var(--yes2)")+ch("bestaetigt","Bestätigt",l.filter(e=>stMatch(e,"bestaetigt")).length,"var(--yes)")+ch("abgesagt","Abgesagt",l.filter(e=>stMatch(e,"abgesagt")).length,"var(--no)")+ch("clash","Überschneidungen",l.filter(isClash).length,"var(--cl)"," cx")}$("#ytab").style.display=view==="cal"?"none":"";{const yh=yearTabs();if($("#ytab").dataset.h!==yh){$("#ytab").innerHTML=yh;$("#ytab").dataset.h=yh}}$("#stab").style.display=view==="cal"?"none":"";$("#stab").innerHTML=["Alle",...SEAS].map(t=>`<button class="${sea===t?"on":""}" data-sea="${t}">${t} (${t==="Alle"?visible("s").length:visible("s").filter(e=>seasonOf(e)===t).length})</button>`).join("");$("#urg").textContent="⏰ Anstehende Rückmeldungen"+(nUrg()?` (${nUrg()})`:"");if($("#dur").open)drawUrg();$("#bell").textContent="🔔"+(acts().length?" "+acts().length:"");
   if(view==="cards"){$("#app").innerHTML=splitView(l)}
   else if(view==="dash"){dashRender()}
-  else{const lc=visible("y"),y=month.getFullYear(),m=month.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  else{const lc=visible("ys"),y=month.getFullYear(),m=month.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
     let h=`<div class="row" style="margin:0 0 8px">${calHead(y,m)}</div><div class="cal">`+["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+"<div style='background:none;border:0'></div>".repeat(first);
     for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
       const ft_=showHol?feiertag(y,m,d):"",fe_=showHol?ferienOf(iso):null;
-      h+=`<div class="${calCls(y,m,d)}${ft_?" ft":""}${fe_?" sf":""}" title="${[hochLabel(y,m,d),ft_,fe_&&fe_.name].filter(Boolean).join(", ")}"><span class="d">${d}</span>${hochLabel(y,m,d)?`<span class="d hl">${hochLabel(y,m,d)}</span>`:""}${ft_?`<span class="d hd">${ft_}</span>`:""}${fe_&&fe_.first?`<span class="d hf">${fe_.name}</span>`:""}`+lc.filter(e=>e.date===iso).map(e=>`<button class="${chipCls(e)}" data-e="${e.id}">${esc(e.time||"")} ${esc(e.title)}</button>`).join("")+"</div>"}
+      h+=`<div class="${calCls(y,m,d)}${ft_?" ft":""}${fe_?" sf":""}${iso===todayS()?" tdy":""}" title="${[hochLabel(y,m,d),ft_,fe_&&fe_.name].filter(Boolean).join(", ")}"><span class="d">${d}</span>${hochLabel(y,m,d)?`<span class="d hl">${hochLabel(y,m,d)}</span>`:""}${ft_?`<span class="d hd">${ft_}</span>`:""}${fe_&&fe_.first?`<span class="d hf">${fe_.name}</span>`:""}`+lc.filter(e=>e.date===iso).map(e=>`<button class="${chipCls(e)}" data-e="${e.id}">${esc(e.time||"")} ${esc(e.title)}</button>`).join("")+"</div>"}
     $("#app").innerHTML=h+"</div>"+CALLEG+`<p class="who"><label style="display:inline-flex;gap:8px;align-items:center;color:var(--mu)"><input id="hof" type="checkbox" style="width:auto" ${showHol?"checked":""}> Feiertage und Schulferien (Baden-Württemberg, ohne Gewähr) anzeigen</label></p>`;
     $("#hof").onchange=ev=>{showHol=ev.target.checked;try{localStorage.setItem("hl_hol",showHol?"1":"0")}catch(e){}render()};
     $("#pm").onclick=()=>{month=new Date(y,m-1,1);render()};$("#nm").onclick=()=>{month=new Date(y,m+1,1);render()};
@@ -597,7 +604,7 @@ $("#app").onclick=async ev=>{const b=ev.target.closest("button");if(!b)return;co
   if(d.hs){const x=events.find(z=>z.id===d.hs);if(x){revealEv(x);selId=x.id;render()}return}
   if(d.on){const x=events.find(z=>z.id===d.on);if(x)await editNote(x);return}
   if(d.km){await kmSend(d.km,false);return}
-  if(d.rp){const e=events.find(x=>x.id===d.rp);if(e)openMail([{id:e.id,kind:e.status==="abgesagt"?"absage":"zusage"}]);return}
+  if(d.rp){const e=events.find(x=>x.id===d.rp);if(e)openMail([{id:e.id,kind:"neutral"}]);return}
   if(d.nd){await nudge(d.nd);return}
   if(d.c){cur=d.c;openChat()}
   if(d.e)edit(events.find(e=>e.id===d.e));
@@ -899,15 +906,15 @@ async function sendMail(){const e=events.find(x=>x.id===mcur.id),to=A("mto").val
   try{if(to!==(e.contactEmail||""))await db.collection("events").doc(e.id).update({contactEmail:to});
     const{error}=await sb.functions.invoke("reply",{body:{id:e.id,subject:A("msub").value,text:A("mbody").value}});
     if(error){let t=error.message;try{t=(await error.context.json()).error||t}catch(x){}throw new Error(t)}
-    await db.collection("events").doc(e.id).update({answered:{kind:mcur.kind,at:Date.now(),name:me.name||""}});logAct("Antwort-Mail ("+(mcur.kind==="absage"?"Absage":"Zusage")+")",e.title,e.date||"");
+    if(mcur.kind==="neutral")logAct("Mail an Veranstalter gesendet",e.title,e.date||"");else{await db.collection("events").doc(e.id).update({answered:{kind:mcur.kind,at:Date.now(),name:me.name||""}});logAct("Antwort-Mail ("+(mcur.kind==="absage"?"Absage":"Zusage")+")",e.title,e.date||"")}
     nextMail()}catch(x){m.textContent="Fehler: "+(x.message||x)}}
 function openTpl(){const f=(k,l)=>{const t=tplOf(k);return `<b>${l}</b><label>Betreff</label><input id="ts_${k}" value="${esc(t.subject)}"><label>Text</label><textarea id="tb_${k}" rows="11">${esc(t.body)}</textarea>`};
-  A("tp").innerHTML=`<b style="font-size:16px">Antwortvorlagen</b><p class="who">Platzhalter: {Anrede}, {Veranstaltung}, {Termin}, {Datum}, {Uhrzeit}, {Ort}, {Absender}. {Anrede} nimmt den Namen des Ansprechpartners, sonst den Veranstalter bzw. den Titel des Termins.</p>${f("zusage","Zusage")}<div style="height:12px"></div>${f("absage","Absage")}<div class="row" style="margin-top:12px"><button id="tps" class="p">Speichern</button><button id="tpr">Standard wiederherstellen</button><button id="tpc">Schließen</button><span class="who" id="tpm"></span></div>`;
+  A("tp").innerHTML=`<b style="font-size:16px">Antwortvorlagen</b><p class="who">Platzhalter: {Anrede}, {Veranstaltung}, {Termin}, {Datum}, {Uhrzeit}, {Ort}, {Absender}. {Anrede} nimmt den Namen des Ansprechpartners, sonst den Veranstalter bzw. den Titel des Termins.</p>${f("neutral","Neutral")}<div style="height:12px"></div>${f("zusage","Zusage")}<div style="height:12px"></div>${f("absage","Absage")}<div class="row" style="margin-top:12px"><button id="tps" class="p">Speichern</button><button id="tpr">Standard wiederherstellen</button><button id="tpc">Schließen</button><span class="who" id="tpm"></span></div>`;
   A("dtp").showModal()}
 A("tp").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const m=A("tpm");
   if(b.id==="tpc"){A("dtp").close();return}
   if(b.id==="tps"||b.id==="tpr"){m.textContent="Speichere…";
-    try{for(const k of ["zusage","absage"]){const v=b.id==="tpr"?TPL0[k]:{subject:A("ts_"+k).value,body:A("tb_"+k).value};await db.collection("templates").doc(k).set(v);tpl[k]=v}logAct("Antwortvorlagen geändert");
+    try{for(const k of ["neutral","zusage","absage"]){const v=b.id==="tpr"?TPL0[k]:{subject:A("ts_"+k).value,body:A("tb_"+k).value};await db.collection("templates").doc(k).set(v);tpl[k]=v}logAct("Antwortvorlagen geändert");
       if(b.id==="tpr")openTpl();else A("dtp").close()}catch(x){m.textContent="Fehler: "+(x.message||x)}}});
 $("#pf").addEventListener("click",ev=>{if(ev.target.id==="tpo"){A("dpf").close();openTpl()}});
 function isAdm(){return !!(prof&&prof.is_admin)}
