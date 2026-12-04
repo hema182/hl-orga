@@ -563,12 +563,12 @@ const taskRow=t=>{const e=t.e,v=e.votes||{},c=k=>Object.values(v).filter(x=>x===
   return `<div class="dr"><div style="flex:1;min-width:0"><div class="who" ${late?'style="color:var(--no);font-weight:600"':""}>${head}${hint?" · "+hint:""}</div><button class="lnk" data-e="${e.id}">${esc(e.title)}</button><div class="row" style="margin-top:4px">${act}<button data-td="${e.id}|${t.k}" title="Als erledigt abhaken und ausblenden">✓ Erledigt</button></div></div></div>`};
 function dashRender(){const today=new Date().toLocaleDateString("sv-SE"),inS=e=>syOk(e)&&(sea==="Alle"||seasonOf(e)===sea);
   const all=events.filter(inS),zs=all.filter(e=>(e.status||"offen")==="zugesagt").sort(cmpEv),n=s=>all.filter(e=>(e.status||"offen")===s).length,bc=zs.filter(e=>e.confirmed).length;
-  const up=ar?all.filter(e=>e.date&&(e.status||"offen")!=="abgesagt").sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6):all.filter(e=>e.date&&e.date>=today&&(e.status||"offen")!=="abgesagt").sort(cmpEv).slice(0,6),T=tasksList(inS,showDone),nd=tasksList(inS,true).filter(x=>x.dn).length,nOpen=T.filter(x=>!x.dn).length,ttl=(ar?(ar==="Alle"?"Archiv":"Archiv "+ar):sy==="Alle"?"Alle Jahre":"Saison "+sy)+(sea!=="Alle"?" · "+sea:"");
+  const up=ar?all.filter(e=>e.date&&(e.status||"offen")!=="abgesagt").sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6):all.filter(e=>e.date&&e.date>=today&&(e.status||"offen")!=="abgesagt"&&!((e.status||"offen")==="zugesagt"&&e.confirmed)).sort(cmpEv).slice(0,6),T=tasksList(inS,showDone),nd=tasksList(inS,true).filter(x=>x.dn).length,nOpen=T.filter(x=>!x.dn).length,ttl=(ar?(ar==="Alle"?"Archiv":"Archiv "+ar):sy==="Alle"?"Alle Jahre":"Saison "+sy)+(sea!=="Alle"?" · "+sea:"");
   $("#app").innerHTML=`<div class="dh0">Dashboard · ${ttl}</div>
   <div class="tiles"><div class="tile" style="border-left:5px solid var(--yes)"><b>${zs.length}</b>Zusagen</div><div class="tile" style="border-left:5px solid var(--yes)"><b>${bc}</b>davon bestätigt</div><div class="tile" style="border-left:5px solid var(--open)"><b>${n("offen")}</b>noch offen</div><div class="tile" style="border-left:5px solid var(--no)"><b>${n("abgesagt")}</b>Absagen</div></div>
-  <div class="dg"><div><div class="dh">📅 ${ar?"Letzte Termine":"Nächste Termine"}</div><div class="panel">${up.map(e=>evRow(e)).join("")||`<div class="empty">${ar?"Keine Termine":"Keine anstehenden Termine"}</div>`}</div></div>
+  <div class="dg"><div><div class="dh">📅 ${ar?"Letzte Termine":"Auftrittsanfragen"}</div><div class="panel">${up.map(e=>evRow(e)).join("")||`<div class="empty">${ar?"Keine Termine":"Keine anstehenden Termine"}</div>`}</div></div>
   <div><div class="dh">📋 Aufgaben${nOpen?" ("+nOpen+")":""}</div><div class="panel">${T.slice(0,8).map(taskRow).join("")||'<div class="empty">Alles erledigt 🎉</div>'}${T.length>8?`<div class="empty">… und ${T.length-8} weitere, siehe Termine und „Anstehende Rückmeldungen“</div>`:""}${nd?`<div class="empty"><button class="lnk" data-tg="1">${showDone?"Erledigte ausblenden":"Erledigte anzeigen ("+nd+")"}</button></div>`:""}</div></div></div>
-  <div class="dh">✔ Zusagen ${ttl}</div><div class="panel">${zs.map((e,i)=>evRow(e,i+1)).join("")||'<div class="empty">In dieser Saison gibt es noch keine Zusagen.</div>'}</div>
+  <div class="dh">✔ Bestätigte Auftritte ${ttl}</div><div class="panel">${zs.filter(e=>e.confirmed).map((e,i)=>evRow(e,i+1)).join("")||'<div class="empty">In dieser Saison gibt es noch keine bestätigten Auftritte.</div>'}</div>
   <div class="dh">🗺️ Karte der Zusagen</div><div class="panel" style="padding:0;overflow:hidden">${bigMap(zs)}</div>`;
   ensureGeo(zs)}
 let stf="Alle",selId=null,qs="";
@@ -590,7 +590,7 @@ function listB(x){if(!x.length)return"";if($("#so").value==="dist")return x.map(
     if(dk!==d){close();d=dk;let lab="–",we="";
       if(e.date){const[y,mo,da]=e.date.split("-").map(Number),dt=new Date(y,mo-1,da),h=hochLabel(y,mo-1,da);we=[0,6].includes(dt.getDay())?" we":"";
         lab=`${dt.toLocaleDateString("de-DE",{weekday:"short"}).replace(".","")}<b>${String(da).padStart(2,"0")}</b>${dt.toLocaleDateString("de-DE",{month:"short"}).replace(".","")}`;
-        if(h)o+=`<span class="hoch2">Hoher Tag: ${h}</span>`}
+        if(h)o+=`<span class="hoch2">${h}</span>`}
       const cn=x.some(z=>z.date===dk&&isClash(z))?dayN(e):0;
       o+=`<div class="day"><div class="dl${we}">${lab}${cn?`<br><span class="nb">${cn}</span>`:""}</div><div class="evs${cn?" clash":""}">${cn?`<div class="ch">ⓘ ${cn} Anfragen für diesen Tag</div>`:""}`;open=true}
     o+=evRowB(e,cn0)});
