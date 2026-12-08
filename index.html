@@ -766,7 +766,8 @@ async function enter(){
 A("ain").onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:A("ae").value.trim(),password:A("ap").value});error?msg("Anmeldung fehlgeschlagen: "+error.message):enter()};
 A("aup").onclick=async()=>{
   if(A("an").style.display==="none"){A("an").style.display=A("nl").style.display="";msg("Name, E-Mail und Passwort (mind. 6 Zeichen) eintragen, dann erneut auf Registrieren klicken.");return}
-  const{error}=await sb.auth.signUp({email:A("ae").value.trim(),password:A("ap").value,options:{data:{name:A("an").value.trim()}}});
+  const{data:su,error}=await sb.auth.signUp({email:A("ae").value.trim(),password:A("ap").value,options:{data:{name:A("an").value.trim()}}});
+  if(error&&/already|registered|exists/i.test(error.message||"")||(!error&&su&&su.user&&Array.isArray(su.user.identities)&&su.user.identities.length===0)){msg("Für diese E-Mail-Adresse gibt es bereits einen Account. Bitte melde dich an oder nutze „Passwort vergessen“.");return}
   msg(error?"Fehler: "+error.message:"Fast geschafft: Bitte bestätige den Link in der E-Mail. Danach schaltet ein Admin dich frei.")};
 A("afg").onclick=async()=>{const e=A("ae").value.trim();if(!e){msg("Bitte E-Mail eintragen.");return}
   const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split("#")[0]});msg(error?"Fehler: "+error.message:"Link zum Zurücksetzen wurde gesendet.")};
