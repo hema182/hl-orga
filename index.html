@@ -174,7 +174,7 @@ dialog{max-height:92vh;max-height:92dvh;overflow:auto}
 <dialog id="dml"><div id="ml_c"></div></dialog><dialog id="dcf"><div id="cf"></div></dialog><dialog id="dtp"><div id="tp"></div></dialog>
 <dialog id="dlp"><div id="lp"></div></dialog><dialog id="dur"><div id="du"></div></dialog><dialog id="dpf"><div id="pf"></div></dialog><dialog id="dap"><div id="apc"></div></dialog><dialog id="dnt"><div id="nt"></div></dialog><dialog id="dcm"><div id="cm"></div></dialog>
 <dialog id="dim"><b>Anfrage importieren</b>
-<label>E-Mail-Datei (.eml) laden: Link und Anhänge werden automatisch übernommen</label><input id="ml" type="file" accept=".eml,message/rfc822">
+<label>E-Mail-Datei (.eml oder .msg) laden: Link und Anhänge werden automatisch übernommen</label><input id="ml" type="file" accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook">
 <label>oder Text der Anfrage hier einfügen</label><textarea id="mt" rows="8"></textarea>
 <p class="who">Aus der E-Mail werden Veranstaltung (Betreff der ersten Mail), Ansprechpartner (Absender der ersten Mail), Datum, Uhrzeit, Anmeldefrist, Ort und die Entfernung ausgelesen. Fehlen Angaben, werden PDF- und Bild-Anhänge mitgelesen. Bitte vor dem Speichern prüfen.</p>
 <div class="row"><button id="go" class="p">Auslesen</button><button id="cx">Abbrechen</button><span id="is" class="who"></span></div></dialog>
@@ -285,15 +285,56 @@ function part(raw,o){const i=raw.search(/\r?\n\r?\n/);if(i<0)return;const h=raw.
   const fn=mw(((cd.match(/filename="?([^";]+)"?/i)||ct.match(/name="?([^";]+)"?/i)||[])[1])||""),type=(ct.match(/^[^;\s]+/)||["text/plain"])[0].toLowerCase();
   try{if(fn&&/^(image\/|application\/pdf)/.test(type)&&te==="base64")o.files.push(new File([b64(b)],fn,{type}));
     else if(!fn&&/^text\/(plain|html)$/.test(type)&&!o.t[type])o.t[type]=te==="base64"?utf(b64(b)):te==="quoted-printable"?qp(b):b}catch(e){}}
+const h2t=h=>h.replace(/<(style|script)[\s\S]*?<\/\1>/gi,"").replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,"$2 $1").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+// .msg (Outlook, OLE2-Container) einlesen
+function cfb(buf){const u=new Uint8Array(buf),dv=new DataView(buf),sig=[0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1];
+  if(u.length<512||sig.some((v,i)=>u[i]!==v))throw new Error("kein OLE");
+  const ss=1<<dv.getUint16(0x1E,true),ms=1<<dv.getUint16(0x20,true),nF=dv.getUint32(0x2C,true),dirS=dv.getUint32(0x30,true),cut=dv.getUint32(0x38,true),mfS=dv.getUint32(0x3C,true),dfS=dv.getUint32(0x44,true),nD=dv.getUint32(0x48,true);
+  const off=id=>(id+1)*ss,sec=id=>u.subarray(off(id),off(id)+ss);
+  let dif=[];for(let i=0;i<109;i++){const v=dv.getUint32(0x4C+i*4,true);if(v<0xFFFFFFFA)dif.push(v)}
+  let ds=dfS;for(let k=0;k<nD&&ds<0xFFFFFFFA;k++){const o=off(ds);for(let i=0;i<ss/4-1;i++){const v=dv.getUint32(o+i*4,true);if(v<0xFFFFFFFA)dif.push(v)}ds=dv.getUint32(o+ss-4,true)}
+  const fat=[];dif.slice(0,nF).forEach(id=>{const o=off(id);for(let i=0;i<ss/4;i++)fat.push(dv.getUint32(o+i*4,true))});
+  const chain=(st,tab)=>{const r=[];let n=0;while(st<0xFFFFFFFA&&n++<1e6){r.push(st);st=tab[st]}return r};
+  const rd=(st,size)=>{const c=chain(st,fat),o=new Uint8Array(c.length*ss);c.forEach((id,i)=>o.set(sec(id),i*ss));return o.subarray(0,size)};
+  const dirB=rd(dirS,chain(dirS,fat).length*ss),ents=[];
+  for(let i=0;i<dirB.length/128;i++){const e=new DataView(dirB.buffer,dirB.byteOffset+i*128,128),nl=Math.max(0,e.getUint16(0x40,true)-2);
+    let nm="";for(let j=0;j<nl;j+=2)nm+=String.fromCharCode(e.getUint16(j,true));
+    ents.push({nm,ty:e.getUint8(0x42),l:e.getUint32(0x44,true),r:e.getUint32(0x48,true),c:e.getUint32(0x4C,true),st:e.getUint32(0x74,true),sz:e.getUint32(0x78,true),kids:{}})}
+  const root=ents[0];if(!root||root.ty!==5)throw new Error("kein Root");
+  const mini=root.sz?rd(root.st,root.sz):new Uint8Array(0);
+  let mfat=[];if(mfS<0xFFFFFFFA){const b=rd(mfS,chain(mfS,fat).length*ss),d=new DataView(b.buffer,b.byteOffset,b.length);for(let i=0;i<b.length/4;i++)mfat.push(d.getUint32(i*4,true))}
+  const data=e=>{if(e.sz<cut){const c=chain(e.st,mfat),o=new Uint8Array(c.length*ms);c.forEach((id,i)=>o.set(mini.subarray(id*ms,id*ms+ms),i*ms));return o.subarray(0,e.sz)}return rd(e.st,e.sz)};
+  const walk=(id,tgt,seen)=>{if(id>=0xFFFFFFFA||id>=ents.length||seen.has(id))return;seen.add(id);const e=ents[id];walk(e.l,tgt,seen);tgt.kids[e.nm]=e;walk(e.r,tgt,seen);if(e.ty===1)walk(e.c,e,seen)};
+  walk(root.c,root,new Set([0]));
+  return{root,data}}
+async function readMsg(f){const{root,data}=cfb(await f.arrayBuffer());
+  const str=(st,id)=>{let e=st.kids["__substg1.0_"+id+"001F"],u16=true;if(!e){e=st.kids["__substg1.0_"+id+"001E"];u16=false}
+    if(!e)return"";return new TextDecoder(u16?"utf-16le":"windows-1252").decode(data(e)).replace(/\0+$/,"")};
+  const bin=(st,id)=>{const e=st.kids["__substg1.0_"+id+"0102"];return e?data(e):null};
+  const subj=str(root,"0037");let body=str(root,"1000");
+  if(!body){const h=bin(root,"1013");if(h)body=h2t(new TextDecoder("utf-8").decode(h))}
+  const files=[];
+  Object.keys(root.kids).filter(k=>k.startsWith("__attach_version1.0_")).forEach(k=>{const a=root.kids[k],fn=str(a,"3707")||str(a,"3704"),b=bin(a,"3701"),tag=(str(a,"370E")||"").toLowerCase();
+    const ext=(fn.match(/\.([a-z0-9]+)$/i)||[])[1],typ=/^(image\/|application\/pdf)/.test(tag)?tag:({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",pdf:"application/pdf"})[(ext||"").toLowerCase()];
+    if(fn&&b&&typ)files.push(new File([b],fn,{type:typ}))});
+  if(!subj&&!body)throw new Error("kein Inhalt");
+  const em=[str(root,"5D01"),str(root,"0C1F")].find(v=>/@/.test(v))||"",nm=str(root,"0C1A")||str(root,"0042");
+  return{text:subj+"\n"+body.trim(),files,from:{email:em.trim(),name:nm.trim()}}}
 async function readEml(f){const raw=await f.text(),o={files:[],t:{}};part(raw,o);
   const i=raw.search(/\r?\n\r?\n/),s=mw(hdr(raw.slice(0,i<0?raw.length:i),"Subject")).trim();
-  const body=o.t["text/plain"]||(o.t["text/html"]||"").replace(/<(style|script)[\s\S]*?<\/\1>/gi,"").replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,"$2 $1").replace(/<br\s*\/?>|<\/p>|<\/div>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+  const body=o.t["text/plain"]||h2t(o.t["text/html"]||"");
   const fr=parseAddr(hdr(raw.slice(0,i<0?raw.length:i),"From")),rt=parseAddr(hdr(raw.slice(0,i<0?raw.length:i),"Reply-To"));
   const from={email:rt.email||fr.email,name:rt.name||(!rt.email||rt.email===fr.email?fr.name:"")};
   return{text:s+"\n"+body.trim(),files:o.files,from}}
-$("#ml").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;$("#is").textContent="Lese Datei…";
-  try{const r=await readEml(f);mailOrig=f;$("#mt").value=r.text.trim();mailF=r.files;mailC=r.from;$("#is").textContent=r.files.length+" Anhang/Anhänge gefunden. Jetzt auf Auslesen klicken."}
-  catch(x){$("#is").textContent="Datei nicht lesbar"}};
+const mailKind=async f=>{const n=f.name.toLowerCase();
+  if(n.endsWith(".msg")){const h=new Uint8Array(await f.slice(0,8).arrayBuffer());return h.length===8&&h[0]===0xD0&&h[1]===0xCF&&h[2]===0x11&&h[3]===0xE0?"msg":null}
+  if(n.endsWith(".eml")){const t=await f.slice(0,4000).text();return !t.slice(0,2000).includes("\0")&&/^(From|To|Subject|Date|Received|MIME-Version|Return-Path|Message-ID|Content-Type|X-[\w-]+):/im.test(t)?"eml":null}
+  return null};
+$("#ml").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const is=$("#is");is.style.color="";is.textContent="Lese Datei…";
+  const kind=await mailKind(f).catch(()=>null);
+  if(!kind){mailOrig=null;mailF=[];mailC={name:"",email:""};ev.target.value="";is.style.color="var(--no)";is.textContent="Fehler: „"+f.name+"“ hat ein falsches Format und wurde nicht hochgeladen. Erlaubt sind nur E-Mail-Dateien (.eml oder .msg).";return}
+  try{const r=await(kind==="msg"?readMsg:readEml)(f);mailOrig=f;$("#mt").value=r.text.trim();mailF=r.files;mailC=r.from;$("#is").textContent=r.files.length+" Anhang/Anhänge gefunden. Jetzt auf Auslesen klicken."}
+  catch(x){mailOrig=null;mailF=[];ev.target.value="";is.style.color="var(--no)";is.textContent="Fehler: Die Datei „"+f.name+"“ konnte nicht gelesen werden und wurde nicht hochgeladen."}};
 async function geo(q){const g=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();return g[0]?{lat:+g[0].lat,lon:+g[0].lon}:null}
 // Kleine Karte aus OpenStreetMap-Kacheln (3x3 Kacheln, Punkt in der Mitte)
 function mapBox(e){const la=Number(e.lat),lo=Number(e.lon);if(e.lat==null||e.lon==null||isNaN(la+lo))return"";
@@ -910,7 +951,7 @@ const store={url:f=>f.url,async up(file,eid){
   async upMail(file,eid){const path=`${eid}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,"_")}`;
     const{error}=await sb.storage.from("mails").upload(path,file,{contentType:file.type||"message/rfc822"});if(error)throw error;
     return{name:file.name,type:file.type||"message/rfc822",path,mail:true}}};
-function mailFile(t){const d=todayS()+"_";let f;if(mailOrig)f=new File([mailOrig],d+(mailOrig.name||"E-Mail.eml"),{type:mailOrig.type||"message/rfc822"});else if(t&&t.trim())f=new File([t.trim()],d+"Anfrage.txt",{type:"text/plain"});else return null;f._mail=true;return f}
+function mailFile(t){const d=todayS()+"_";let f;if(mailOrig)f=new File([mailOrig],d+(mailOrig.name||"E-Mail.eml"),{type:/\.msg$/i.test(mailOrig.name)?"application/vnd.ms-outlook":"message/rfc822"});else if(t&&t.trim())f=new File([t.trim()],d+"Anfrage.txt",{type:"text/plain"});else return null;f._mail=true;return f}
 async function dlMail(id){const e=events.find(x=>x.id===id),f=e&&(e.files||[]).find(x=>x.mail);if(!f)return;
   const{data,error}=await sb.storage.from("mails").download(f.path);if(error||!data)throw error||new Error("Datei nicht gefunden");
   const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=f.name||"E-Mail.eml";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
