@@ -406,7 +406,7 @@ $("#pf").addEventListener("click",ev=>{if(ev.target.closest("#apo")){appDlg()}})
   $("#apb").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;if(b.id==="apb2"){$("#apb").hidden=true;try{localStorage.setItem("hl_apb","1")}catch(e){}}else appDlg()}})();
 function openProfile(){pfd={...prefs};
   const ch=(k,l)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" style="width:auto" data-n="${k}" ${pfd[k]?"checked":""}> ${l}</label>`;
-  $("#pf").innerHTML=`<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span class="avl">${esc(ini(me.name))}</span><b>${esc(me.name||"Mitglied")}</b><span class="who">${esc(ROLES[roleOf(prof||{})]||"Mitglied")}</span></div>${acctHTML()}<b style="display:block;margin-top:16px">App</b><div class="row"><button id="apo">📲 App herunterladen</button></div><b style="display:block;margin-top:16px">Darstellung</b><label>Farbschema der App</label><select id="pth"><option value="auto" ${(pfd.theme||"auto")==="auto"?"selected":""}>Automatisch (wie Gerät)</option><option value="light" ${pfd.theme==="light"?"selected":""}>Hell</option><option value="dark" ${pfd.theme==="dark"?"selected":""}>Dunkel</option></select><b style="display:block;margin-top:16px">Startseite</b><label>Diese Ansicht öffnet sich beim Start</label><select id="pst"><option value="cards" ${pfd.start!=="dash"?"selected":""}>Termine</option><option value="dash" ${pfd.start==="dash"?"selected":""}>Dashboard</option></select><b style="display:block;margin-top:16px">Benachrichtigungen</b>${ch("app","In der App (Glocke)")}${ch("push","Push-Nachricht (Browser)")}${ch("email","E-Mail")}<p class="who">${pushNote()}${mailNote()}</p>${adminHTML()}${isAdm()?'<b style="display:block;margin-top:16px">Protokoll</b><div class="row"><button id="logo">📜 Aktivitätsprotokoll ansehen</button></div><b style="display:block;margin-top:16px">Kategorien</b><div class="row"><button id="cato">🏷️ Kategorien bearbeiten</button></div>':""}<div class="row" style="margin-top:16px"><button id="pfs" class="p">Speichern</button><button id="pfc">Abbrechen</button><span class="who" id="pfm"></span></div>`;
+  $("#pf").innerHTML=`<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span class="avl">${esc(ini(me.name))}</span><b>${esc(me.name||"Mitglied")}</b><span class="who">${esc(ROLES[roleOf(prof||{})]||"Mitglied")}</span></div>${acctHTML()}<b style="display:block;margin-top:16px">Darstellung</b><label>Farbschema der App</label><select id="pth"><option value="auto" ${(pfd.theme||"auto")==="auto"?"selected":""}>Automatisch (wie Gerät)</option><option value="light" ${pfd.theme==="light"?"selected":""}>Hell</option><option value="dark" ${pfd.theme==="dark"?"selected":""}>Dunkel</option></select><b style="display:block;margin-top:16px">Startseite</b><label>Diese Ansicht öffnet sich beim Start</label><select id="pst"><option value="cards" ${pfd.start!=="dash"?"selected":""}>Termine</option><option value="dash" ${pfd.start==="dash"?"selected":""}>Dashboard</option></select><b style="display:block;margin-top:16px">Benachrichtigungen</b>${ch("app","In der App (Glocke)")}${ch("push","Push-Nachricht (Browser)")}${ch("email","E-Mail")}<p class="who">${pushNote()}${mailNote()}</p>${adminHTML()}<div class="row" style="margin-top:16px"><button id="pfs" class="p">Speichern</button><button id="pfc">Abbrechen</button><span class="who" id="pfm"></span></div><b style="display:block;margin-top:16px">App</b><div class="row"><button id="apo">📲 App herunterladen</button></div>`;
   $("#dpf").showModal()}
 $("#who").onclick=openProfile;
 $("#pf").onchange=async ev=>{const t=ev.target;if(t.id==="pst"){pfd.start=t.value;return}if(t.id==="pth"){pfd.theme=t.value;applyTheme(t.value);return}const k=t.dataset.n;if(!k)return;pfd[k]=t.checked;
@@ -741,7 +741,7 @@ $("#go").onclick=async()=>{const txt=$("#mt").value.trim();if(!txt)return;$("#is
 <label>Passwort</label><input id="ap" type="password" autocomplete="current-password">
 <div class="row"><button class="p" id="ain">Anmelden</button><button id="aup">Registrieren</button></div>
 <div class="row"><button id="afg">Passwort vergessen</button><button id="aout" style="display:none">Abmelden</button></div></div></div>
-<dialog id="dad"><div id="ad"></div></dialog>
+<dialog id="dad"><div id="ad"></div></dialog><dialog id="dax"><div id="ax"></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL="https://vusitbrdbmrzatqvhndw.supabase.co",SB_KEY="sb_publishable_ZDoBW-kwQHO2unMi8IHV4w_h7bF6Zsq";
@@ -822,7 +822,7 @@ async function admin(){
   const data=r.data||[];
   A("ad").innerHTML="<b>Mitglieder</b>"+data.map(p=>{const ro=roleOf(p),self=p.id===prof.id;
     return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px;flex:1 1 200px;min-width:0"><input type="checkbox" style="width:auto" data-u="${p.id}" ${p.approved?"checked":""} ${p.is_admin?"disabled":""}> <span>${esc(p.name||"–")} <span class="who">${esc(p.email||"")}</span></span></label>${self?"":`<button data-pw="${p.id}" data-n="${esc(p.name||"")}" data-m="${esc(p.email||"")}" title="Link zum Zurücksetzen des Passworts per E-Mail senden">🔑 Passwort</button>`}${self||p.is_admin?"":`<button data-del="${p.id}" data-n="${esc(p.name||"")}" title="Mitglied löschen">🗑 Löschen</button>`}${hasRole?`<select data-r="${p.id}" data-n="${esc(p.name||"")}" style="width:auto" aria-label="Rolle" ${self?'disabled title="Die eigene Rolle kann hier nicht geändert werden"':""}>${Object.keys(ROLES).map(k=>`<option value="${k}" ${k===ro?"selected":""}>${ROLES[k]}</option>`).join("")}</select>`:""}</div>`}).join("")
-    +'<p class="who">Haken = freigeschaltet. '+(hasRole?"Rolle: Admins dürfen alles verwalten, der Tour-Manager wird vorerst wie ein Mitglied behandelt.":"Für Rollen bitte einmal schema_roles.sql im SQL Editor ausführen (README, Abschnitt 14).")+'</p><div class="row"><button id="adc">Schließen</button></div>';
+    +'<p class="who">Haken = freigeschaltet. '+(hasRole?"Rolle: Admins dürfen alles verwalten, der Tour-Manager wird vorerst wie ein Mitglied behandelt.":"Für Rollen bitte einmal schema_roles.sql im SQL Editor ausführen (README, Abschnitt 14).")+'</p>'+`<b style="display:block;margin-top:16px">Mitglied einladen</b><label>E-Mail-Adresse</label><input id="iv" type="email" placeholder="name@beispiel.de"><label>Name (optional)</label><input id="ivn"><div class="row"><button id="ivs">Einladung senden</button><span class="who" id="ivm"></span></div><p class="who">Die Einladung ist sofort freigeschaltet. Die Person legt über den Link in der Mail ihr Passwort fest.</p>`+'<div class="row"><button id="adc">Schließen</button></div>';
   A("dad").showModal()}
 A("ad").onchange=async e=>{const t=e.target;
   if(t.dataset.u){const{error}=await sb.rpc("set_member",{uid:t.dataset.u,ok:t.checked});if(error)alert(error.message)}
@@ -957,8 +957,8 @@ async function dlMail(id){const e=events.find(x=>x.id===id),f=e&&(e.files||[]).f
   const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=f.name||"E-Mail.eml";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function acctHTML(){return `<label>Name</label><input id="pn" value="${esc(prof.name||"")}"><label>E-Mail</label><input id="pe" type="email" value="${esc(prof.email||"")}"><label>Neues Passwort (leer lassen = unverändert)</label><input id="pp" type="password" autocomplete="new-password" placeholder="mind. 6 Zeichen">`}
 function mailNote(){return "E-Mails kommen bei neuen Terminen, Kommentaren und vor Ablauf einer Anmeldefrist."}
-function adminHTML(){return prof&&prof.is_admin?`<b style="display:block;margin-top:16px">Mitglied einladen</b><label>E-Mail-Adresse</label><input id="iv" type="email" placeholder="name@beispiel.de"><label>Name (optional)</label><input id="ivn"><div class="row"><button id="ivs">Einladung senden</button><span class="who" id="ivm"></span></div><p class="who">Die Einladung ist sofort freigeschaltet. Die Person legt über den Link in der Mail ihr Passwort fest.</p><b style="display:block;margin-top:16px">Konzertmeister</b>${KM.on?`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="kma" style="width:auto" ${kmAuto()?"checked":""}> Bei „Zusage bestätigt“ automatisch anlegen</label><p class="who">Ohne Haken erscheint am Termin der Button „In Konzertmeister anlegen“.</p>`:`<p class="who">Nicht eingerichtet. Anleitung: README, Punkt 11.</p>`}<b style="display:block;margin-top:16px">Antwortvorlagen</b><div class="row"><button id="tpo">✉️ Vorlagen bearbeiten</button></div>`:""}
-$("#pf").addEventListener("click",async ev=>{if(ev.target.id!=="ivs")return;const m=A("ivm"),e=A("iv").value.trim();
+function adminHTML(){return prof&&prof.is_admin?`<b style="display:block;margin-top:16px">Administration</b><div class="row"><button id="aso">⚙️ Admin-Einstellungen</button></div>`:""}
+$("#ad").addEventListener("click",async ev=>{if(ev.target.id!=="ivs")return;const m=A("ivm"),e=A("iv").value.trim();
   if(!e){m.textContent="Bitte E-Mail eintragen.";return}
   m.textContent="Sende…";const{error}=await sb.functions.invoke("invite",{body:{email:e,name:A("ivn").value.trim()}});
   if(error){let t=error.message;try{t=(await error.context.json()).error||t}catch(x){}if(/Failed to send/i.test(t))t="Funktion „invite“ nicht erreichbar. Wurde sie mit „supabase functions deploy invite --no-verify-jwt“ hochgeladen?";m.textContent="Fehler: "+t;return}
@@ -990,7 +990,16 @@ A("tp").addEventListener("click",async ev=>{const b=ev.target.closest("button");
   if(b.id==="tps"||b.id==="tpr"){m.textContent="Speichere…";
     try{for(const k of ["neutral","zusage","absage"]){const v=b.id==="tpr"?TPL0[k]:{subject:A("ts_"+k).value,body:A("tb_"+k).value};await db.collection("templates").doc(k).set(v);tpl[k]=v}logAct("Antwortvorlagen geändert");
       if(b.id==="tpr")openTpl();else A("dtp").close()}catch(x){m.textContent="Fehler: "+(x.message||x)}}});
-$("#pf").addEventListener("click",ev=>{if(ev.target.id==="tpo"){A("dpf").close();openTpl()}});
+function adminSettings(){
+  $("#ax").innerHTML=`<b style="font-size:16px">Admin-Einstellungen</b><b style="display:block;margin-top:16px">Kategorien</b><div class="row"><button id="cato">🏷️ Kategorien bearbeiten</button></div><b style="display:block;margin-top:16px">Antwortvorlagen</b><div class="row"><button id="tpo">✉️ Vorlagen bearbeiten</button></div><b style="display:block;margin-top:16px">Protokoll</b><div class="row"><button id="logo">📜 Aktivitätsprotokoll ansehen</button></div><b style="display:block;margin-top:16px">Konzertmeister</b>${KM.on?`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" id="kma" style="width:auto" ${kmAuto()?"checked":""}> Bei „Zusage bestätigt“ automatisch anlegen</label><p class="who">Ohne Haken erscheint am Termin der Button „In Konzertmeister anlegen“.</p>`:`<p class="who">Nicht eingerichtet. Anleitung: README, Punkt 11.</p>`}<div class="row" style="margin-top:16px"><button id="axc">Schließen</button></div>`;
+  $("#dax").showModal()}
+$("#ax").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="axc")$("#dax").close();
+  else if(b.id==="cato"){$("#dax").close();openCats()}
+  else if(b.id==="tpo"){$("#dax").close();openTpl()}
+  else if(b.id==="logo"){$("#dax").close();openLog()}});
+$("#pf").addEventListener("click",ev=>{if(ev.target.id==="aso"){$("#dpf").close();adminSettings()}});
+
 function isAdm(){return !!(prof&&prof.is_admin)}
 // Web-Push (Supabase-Version)
 PUSHREAL=true;
@@ -1019,7 +1028,7 @@ async function kmSend(id,auto){const e=events.find(x=>x.id===id);if(!e||e.kmsync
   const{error}=await sb.functions.invoke("konzertmeister",{body:{id}});
   if(error){let t=error.message;try{t=(await error.context.json()).error||t}catch(x){}alert("Konzertmeister: "+t);return}
   await refresh("events");render();logAct(auto?"In Konzertmeister angelegt (automatisch)":"In Konzertmeister angelegt",e.title,e.date||"");if(!auto)alert("✔ In Konzertmeister angelegt.")}
-$("#pf").addEventListener("change",async ev=>{if(ev.target.id!=="kma")return;
+$("#ax").addEventListener("change",async ev=>{if(ev.target.id!=="kma")return;
   try{await db.collection("templates").doc("km").set({auto:ev.target.checked});logAct("Konzertmeister-Automatik "+(ev.target.checked?"eingeschaltet":"ausgeschaltet"));tpl.km={auto:ev.target.checked}}catch(x){alert("Fehler: "+(x.message||x));ev.target.checked=!ev.target.checked}});
 
 async function saveAccount(m){const n=A("pn").value.trim(),e=A("pe").value.trim(),p=A("pp").value,out=[];
