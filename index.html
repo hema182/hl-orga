@@ -767,6 +767,8 @@ function col(path){
         let r=await sb.from("profiles").update({...row,start_view:d.start||"cards"}).eq("id",prof.id);
         if(r.error)r=await sb.from("profiles").update(row).eq("id",prof.id);
         if(r.error)throw r.error;return}
+      // Protokoll: nur einfügen (Mitglieder dürfen laut schema_log.sql nur INSERT, kein Upsert/Update)
+      if(path==="log"){const{error}=await sb.from("log").insert({id,data:d});if(error)throw error;return}
       const{error}=await sb.from(path).upsert({id,data:d});if(error)throw error;await refresh(path)},
     async update(d){const s=await this.get();await this.set({...(s.data()||{}),...d})},
     async delete(){const{error}=await sb.from(path).delete().eq("id",id);if(error)throw error;await refresh(path)}});
